@@ -19,7 +19,7 @@
     "@apollo/client": "^3.6.9",
     "@auth0/auth0-react": "^1.6.0",
     "@mapbox/mapbox-sdk": "^0.16.2",
-    "@probable-futures/components-lib": "^1.0.10",
+    "@probable-futures/components-lib": "^1.0.11",
     "@probable-futures/lib": "^1.0.28",
     "@probable-futures/probable-futures-maps": "^2.0.0",
     "@sentry/react": "^6.9.0",

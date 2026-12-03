@@ -9,7 +9,6 @@ import {
 
 import TourBox from "../TourBox";
 import {
-  BorderVisibleOnFocus,
   Button,
   ButtonAndSeparator,
   ButtonContainer,
@@ -67,7 +66,18 @@ const StyledButton = styled(Button)`
   height: 50px;
 
   span.label-number {
+    position: relative;
     margin-top: 10px;
+  }
+
+  &:focus-visible span.label-number::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: -6px;
+    right: -6px;
+    border: 1px solid ${colors.purple};
   }
 
   ${({ isLast }: ButtonProps) => isLast && `border-right: 1px solid transparent;`}
@@ -212,10 +222,6 @@ const Degrees = ({
             {translatedHeader ? translatedHeader["yearLabel" + index] : year}
           </YearLabel>
         )}
-        <BorderVisibleOnFocus
-          className="button-focus-border"
-          width={index % 2 === 0 ? "80px" : "65px"}
-        />
         <span className="label-number">{label}</span>
       </StyledButton>
     );
