@@ -31,8 +31,8 @@ export const exportMapAsHTML = async ({
   mapStyleUrl,
   tempUnit = "°C",
   viewState,
-  compare,
-  scenario = 1,
+  compare: compareFromProps,
+  scenario: scenarioFromProps = 1,
   datasetDescriptionResponse = consts.climateZonesDescriptions,
   precipitationUnit = "mm",
   showBorders,
@@ -55,6 +55,11 @@ export const exportMapAsHTML = async ({
   if (!mapboxAccessToken) {
     throw Error("A valid mapboxAccessToken must be provided.");
   }
+
+  // Change maps have no data at 0.5 °C, their baseline, so they show 1 °C instead.
+  const scenario = utils.getScenarioForMap(selectedDataset, scenarioFromProps);
+  const compare =
+    compareFromProps && utils.getCompareScenariosForMap(selectedDataset, compareFromProps);
 
   const mapStyleLink =
     mapStyleUrl ?? `mapbox://styles/probablefutures/${selectedDataset.mapStyleId}`;

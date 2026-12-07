@@ -1,4 +1,4 @@
-import { ClimateZoneSubGroup, DatasetDescriptionResponse } from "../types";
+import { ClimateZoneSubGroup, DatasetDescriptionResponse, Map as PfMap } from "../types";
 
 export function getLabelByValue(
   value: number,
@@ -48,4 +48,46 @@ export function getClimateZoneByValue(
     });
   });
   return climateZoneSubGroup;
+}
+
+/** The warming scenario of the recent climate, the baseline the other scenarios are compared with. */
+const BASELINE_DEGREES = 0.5;
+
+/** The first warming scenario a change map has data for. */
+export const FIRST_CHANGE_MAP_DEGREES = 1;
+
+type CompareScenarios = { scenarioBefore: number; scenarioAfter: number };
+
+/**
+ * Whether a map is a change map ("Change in total annual precipitation"): its values are
+ * differences from the 0.5 °C baseline, so it has no data at 0.5 °C.
+ */
+export function isChangeMap(dataset: Pick<PfMap, "isDiff" | "name">): boolean {
+  return dataset.isDiff || dataset.name.toLowerCase().startsWith("change");
+}
+
+/** The warming scenario a map can show: a change map shows 1 °C in place of 0.5 °C. */
+export function getScenarioForMap(
+  dataset: Pick<PfMap, "isDiff" | "name">,
+  scenario: number,
+): number {
+  return scenario === BASELINE_DEGREES && isChangeMap(dataset)
+    ? FIRST_CHANGE_MAP_DEGREES
+    : scenario;
+}
+
+/**
+ * The two warming scenarios a comparison map can show. A change map shows 1 °C in place of
+ * 0.5 °C, and when that puts 1 °C on both sides, the after side moves to 1.5 °C.
+ */
+export function getCompareScenariosForMap(
+  dataset: Pick<PfMap, "isDiff" | "name">,
+  { scenarioBefore, scenarioAfter }: CompareScenarios,
+): CompareScenarios {
+  const before = getScenarioForMap(dataset, scenarioBefore);
+  const after = getScenarioForMap(dataset, scenarioAfter);
+  return {
+    scenarioBefore: before,
+    scenarioAfter: after === before && scenarioAfter !== scenarioBefore ? after + 0.5 : after,
+  };
 }

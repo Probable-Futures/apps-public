@@ -10,6 +10,7 @@ import {
   keyStyles,
   miscStyles,
 } from "../utils/embed.shared";
+import { FIRST_CHANGE_MAP_DEGREES, isChangeMap } from "../utils/maps";
 import { DatasetDescriptionResponse } from "../types";
 import {
   datasetsWithMidValuesOnly,
@@ -308,6 +309,12 @@ export const exportSimpleMapToHTML = (options: Props) => {
           )};
           let dataset = ${JSON.stringify(options.dataset)};
           const degreesOptions = ${JSON.stringify(degreesOptions)};
+          // A change map has no data at 0.5 °C, its baseline: it shows 1 °C instead
+          // (as utils.getScenarioForMap does).
+          const isChangeMap = ${isChangeMap(options.dataset)};
+          function getDegreesForMap(value) {
+            return isChangeMap && value === 0.5 ? ${FIRST_CHANGE_MAP_DEGREES} : value;
+          }
           mapboxgl.accessToken = '${options.mapboxAccessToken}';
           let tempUnit = '${options.mapStyleConfigs.tempUnit}';
           let precipitationUnit = '${options.mapStyleConfigs.precipitationUnit}';
@@ -604,8 +611,9 @@ export const exportSimpleMapToHTML = (options: Props) => {
           }
           // event listeners
           window.addEventListener('message', (event) => {
-            const { action, degree } = event.data;
+            const { action } = event.data;
             if(action === "onDegreeChanged") {
+              const degree = getDegreesForMap(event.data.degree);
               const [{ dataKey: dayaKeyFromEvent }] = degreesOptions.filter(
                 (d) => d.value === degree
               );

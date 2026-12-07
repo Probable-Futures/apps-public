@@ -22,9 +22,9 @@ Easily embed any Probable Futures map in a website without touching a single lin
 - `datasetId` (Number): The id of the dataset associated to each map. The list can be found in the [docs](https://docs.probablefutures.org/maps-inventory/#maps-inventory)
 - `mapStyleUrl` (String, optional): The base url of the map style to render, in the format `mapbox://styles/{username}/{mapStyleId}`. Because your access token only works with map styles in your own Mapbox account, provide a `mapStyleUrl` pointing to one of your styles. When omitted, it falls back to the dataset's default Probable Futures style.
 - `tempUnit` (`°C` or `°F`): If the map unit is a temperature unit, eg. "Average Tempareture" map, you can choose the initial unit for the map data. Note that unit can still be changed from the map key
-- `scenario` (Number): The warming scenario
+- `scenario` (Number): The warming scenario. On a change map (one whose values are differences from the 0.5°C baseline, such as "Change in total annual precipitation"), 0.5°C shows as 1°C, since these maps have no data at their baseline.
 - `viewState` (Object): This is an object which defines the initial view port of the map. The object includes `longitude`, `latitude`, and `zoom`
-- `compare` (Object): This object can be specified in case the user wants to generate a comparison embeddable map. The object fields are `scenarioBefore` and `scenarioAfter`
+- `compare` (Object): This object can be specified in case the user wants to generate a comparison embeddable map. The object fields are `scenarioBefore` and `scenarioAfter`. On a change map (one whose values are differences from the 0.5°C baseline, such as "Change in total annual precipitation"), 0.5°C shows as 1°C, since these maps have no data at their baseline, and 1°C against 1°C becomes 1°C against 1.5°C. The same applies to the levels sent with `onDegreeChanged`.
 - `hideControls` (Boolean) - default false: Hide the map controls, such as zoom buttons
 - `hideMapLegend` (Boolean) - default false: Hide the map key
 - `hideTitle` (Boolean) - default false: Hide the title containing the map name
@@ -177,7 +177,7 @@ This component displays a single map given a dataset id and a warming scenario.
 - **precipitationUnit** (`mm` or `in`): If the map unit is a mm, eg. "Change in total annual percipication" map, you can choose the initial unit for the map data. Note that unit can still be changed from the map key
 - **showBorders** (Boolean): Show/hide the geopolitical boundaries of the countries over the map
 - **showPopupOnFirstLoad** (Boolean): Whether to show the map popup or not when the map initially loads
-- **scenario** (Number): The warming scenario
+- **scenario** (Number): The warming scenario. On a change map (one whose values are differences from the 0.5°C baseline, such as "Change in total annual precipitation"), 0.5°C shows as 1°C, since these maps have no data at their baseline.
 - **viewState** (Object): This is an object which defines the initial view port of the map. The object includes `longitude`, `latitude`, and `zoom`
 - **hideControls** (Boolean) - default false: Hide the map controls, such as zoom buttons
 - **hideMapLegend** (Boolean) - default false: Hide the map key
@@ -220,7 +220,7 @@ This component provides maps comparison between two different warming scenarios
 - **hideResetMapButton** (Boolean) - default true: Hide the reset button. This button could be used to reset the map to its original view given the initial long, lat and zoom.
 - **mapboxAccessToken** (String, required) - provide the mapbox access token
 - **usePfFonts** (Boolean) - default true. Decides whether to load PF fonts in the page or not.
-- **compare** (Object): This object can be specified in case the user wants to generate a comparison embeddable map. The object fields are `scenarioBefore` and `scenarioAfter`
+- **compare** (Object): This object can be specified in case the user wants to generate a comparison embeddable map. The object fields are `scenarioBefore` and `scenarioAfter`. On a change map (one whose values are differences from the 0.5°C baseline, such as "Change in total annual precipitation"), 0.5°C shows as 1°C, since these maps have no data at their baseline, and 1°C against 1°C becomes 1°C against 1.5°C.
 
 Example:
 

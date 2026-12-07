@@ -120,7 +120,7 @@ const getDataByKey = <T extends types.PopupFeature, U extends keyof T>(feature: 
 export default function CompareMaps({
   dataset,
   tempUnit = "°C",
-  compare,
+  compare: compareFromProps,
   datasetId,
   datasetDescriptionResponse = climateZonesDescriptions,
   precipitationUnit = "mm",
@@ -148,6 +148,9 @@ export default function CompareMaps({
   if (!mapboxAccessToken) {
     throw Error("Missing mapbox access token.");
   }
+  // Change maps have no data at 0.5 °C, their baseline, so they show 1 °C instead.
+  const compare =
+    compareFromProps && utils.getCompareScenariosForMap(selectedDataset, compareFromProps);
 
   useEffect(() => {
     if (mapboxAccessToken) {

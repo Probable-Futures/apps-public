@@ -106,7 +106,7 @@ const SimpleMap = ({
   dataset,
   datasetId,
   tempUnit = "°C",
-  scenario = 1,
+  scenario: scenarioFromProps = 1,
   datasetDescriptionResponse = climateZonesDescriptions,
   precipitationUnit = "mm",
   showBorders,
@@ -132,6 +132,8 @@ const SimpleMap = ({
   if (!mapboxAccessToken) {
     throw Error("Missing mapbox access token.");
   }
+  // Change maps have no data at 0.5 °C, their baseline, so they show 1 °C instead.
+  const scenario = utils.getScenarioForMap(selectedDataset, scenarioFromProps);
 
   const [viewState, setViewState] = useState<Partial<ViewState>>(
     () => viewStateFromProps || defaultViewState,

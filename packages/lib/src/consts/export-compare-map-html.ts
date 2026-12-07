@@ -10,6 +10,7 @@ import {
   displayResetMapButton,
   miscStyles,
 } from "../utils/embed.shared";
+import { FIRST_CHANGE_MAP_DEGREES, isChangeMap } from "../utils/maps";
 import { DatasetDescriptionResponse } from "../types";
 import {
   datasetsWithMidValuesOnly,
@@ -331,6 +332,19 @@ export const exportCompareMapToHTML = (options: Props) => {
 
           let dataset = ${JSON.stringify(options.dataset)};
           const degreesOptions = ${JSON.stringify(degreesOptions)};
+          // A change map has no data at 0.5 °C, its baseline: it shows 1 °C instead, and 1.5 °C
+          // after it when both sides would be 1 °C (as utils.getCompareScenariosForMap does).
+          const isChangeMap = ${isChangeMap(options.dataset)};
+          function getCompareDegreesForMap(before, after) {
+            if (!isChangeMap) return { degreeBefore: before, degreeAfter: after };
+            const lift = (value) => (value === 0.5 ? ${FIRST_CHANGE_MAP_DEGREES} : value);
+            const degreeBefore = lift(before);
+            const degreeAfter = lift(after);
+            return {
+              degreeBefore,
+              degreeAfter: degreeAfter === degreeBefore && after !== before ? degreeAfter + 0.5 : degreeAfter,
+            };
+          }
           mapboxgl.accessToken = '${options.mapboxAccessToken}';
           let tempUnit = '${options.mapStyleConfigs.tempUnit}';
           let precipitationUnit = '${options.mapStyleConfigs.precipitationUnit}';
@@ -690,8 +704,12 @@ export const exportCompareMapToHTML = (options: Props) => {
           }
           // event listeners
           window.addEventListener('message', (event) => {
-            const { action, degreeBefore, degreeAfter } = event.data;
+            const { action } = event.data;
             if(action === "onDegreeChanged") {
+              const { degreeBefore, degreeAfter } = getCompareDegreesForMap(
+                event.data.degreeBefore,
+                event.data.degreeAfter,
+              );
               const [{ dataKey: dataKeyBeforeFromEvent }] = degreesOptions.filter(
                 (d) => d.value === degreeBefore
               );
