@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import AWS from "aws-sdk";
 import { rootPgPool } from "../../database";
+import { isGridHash, parseRawDataRequest } from "./validate";
 
 const router = express.Router();
 const athena = new AWS.Athena({ region: 'us-west-2' });
@@ -8,9 +9,16 @@ const athena = new AWS.Athena({ region: 'us-west-2' });
 const GRID = "RCM"
 const S3_BUCKET = 'global-pf-data-engineering'
 const S3_PATH_TO_ATHENA_RESULTS = "climate-data-full-model-raw-parquet/athena-results/"
+// Give up on (and cancel) an Athena query that hasn't finished in this time.
+const MAX_QUERY_WAIT_MS = 30_000;
 
 const getRawData = async (req: Request, res: Response): Promise<void> => {
-  const { longitude, latitude, variable, warmingScenario } = req.body;
+  const parsed = parseRawDataRequest(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { longitude, latitude, variable, warmingScenario } = parsed.value;
 
   try {
     const hashResult = await rootPgPool.query(`
@@ -27,6 +35,9 @@ const getRawData = async (req: Request, res: Response): Promise<void> => {
     }
 
     const { md5_hash: gridHash, lon, lat } = hashResult.rows[0];
+    if (!isGridHash(gridHash)) {
+      throw new Error('Unexpected grid hash format');
+    }
     const hashPrefix = gridHash.substring(0, 2);
 
     const athenaQuery = `
@@ -58,17 +69,36 @@ const getRawData = async (req: Request, res: Response): Promise<void> => {
     }
 
     let queryStatus: string | undefined = 'RUNNING' ;
-    while (queryStatus === 'RUNNING' || queryStatus === 'QUEUED') {
-      await new Promise(resolve => setTimeout(resolve, 500));
+    // True once the query reached a final state. Anything else (timeout, an error while
+    // polling) cancels it in `finally`, so no query is left running after we respond.
+    let settled = false;
+    const deadline = Date.now() + MAX_QUERY_WAIT_MS;
+    try {
+      while (queryStatus === 'RUNNING' || queryStatus === 'QUEUED') {
+        if (Date.now() > deadline) {
+          res.status(504).json({ error: 'Climate data query timed out' });
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 500));
 
-      const statusResult = await athena.getQueryExecution({
-        QueryExecutionId: queryExecutionId
-      }).promise();
+        const statusResult = await athena.getQueryExecution({
+          QueryExecutionId: queryExecutionId
+        }).promise();
 
-      queryStatus = statusResult.QueryExecution?.Status?.State;
+        queryStatus = statusResult.QueryExecution?.Status?.State;
 
-      if (queryStatus === 'FAILED' || queryStatus === 'CANCELLED') {
-        throw new Error(`Athena query failed: ${statusResult.QueryExecution?.Status?.StateChangeReason}`);
+        if (queryStatus === 'FAILED' || queryStatus === 'CANCELLED') {
+          settled = true;
+          throw new Error(`Athena query failed: ${statusResult.QueryExecution?.Status?.StateChangeReason}`);
+        }
+      }
+      settled = true;
+    } finally {
+      if (!settled) {
+        await athena
+          .stopQueryExecution({ QueryExecutionId: queryExecutionId })
+          .promise()
+          .catch((e) => console.error(`Failed to cancel Athena query ${queryExecutionId}:`, e));
       }
     }
 
