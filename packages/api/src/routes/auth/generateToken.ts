@@ -1,6 +1,6 @@
 import express from "express";
 
-import { verify } from "../../services/auth/token";
+import { InvalidClientError, verify } from "../../services/auth/token";
 import { ExpressRequestExtended } from ".";
 import { env } from "../../utils";
 
@@ -16,8 +16,12 @@ async function generateToken(req: ExpressRequestExtended, res: express.Response)
     const token = await verify(clientId, clientSecret, env.AUTH0_AUDIENCE.replace(/\/$/, ""));
     res.status(201).send({ ...token });
   } catch (e) {
+    if (e instanceof InvalidClientError) {
+      res.status(401).send("Unauthorized");
+      return;
+    }
     console.error(e);
-    res.status(500).send(e);
+    res.status(500).send("Could not generate a token.");
   }
 }
 

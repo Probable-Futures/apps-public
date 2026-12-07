@@ -19,7 +19,7 @@
  * Every external module is mocked. No real I/O.
  */
 
-const verify = jest.fn();
+const fetchToken = jest.fn();
 const createClient = jest.fn();
 const grantPfProAccess = jest.fn();
 const sendAccessEmail = jest.fn();
@@ -30,7 +30,7 @@ const sendErrorToSlack = jest.fn();
 const loggerStub = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
 
 jest.mock("../../../src/services/auth/token", () => ({
-  verify: (...a: unknown[]) => verify(...a),
+  fetchToken: (...a: unknown[]) => fetchToken(...a),
 }));
 jest.mock("../../../src/services/auth/client", () => ({
   __esModule: true,
@@ -64,7 +64,7 @@ import approveOpenDataAccess from "../../../src/services/auth/approveOpenDataAcc
 import { formFieldsNameIdMap } from "../../../src/utils/form";
 
 beforeEach(() => {
-  verify.mockReset().mockResolvedValue({ access_token: "auth0-mgmt-token" });
+  fetchToken.mockReset().mockResolvedValue({ access_token: "auth0-mgmt-token" });
   createClient.mockReset();
   grantPfProAccess.mockReset();
   sendAccessEmail.mockReset().mockResolvedValue(undefined);

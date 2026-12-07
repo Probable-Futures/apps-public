@@ -108,6 +108,13 @@ export const redisClient = createClient(redisOptions);
 
 (async () => {
   await redisClient.connect();
+  // Drop the old "api-users" token cache. Its entries were keyed by client ID only and were
+  // returned without checking the client secret (services/auth/token.ts now uses "api-users-v2").
+  try {
+    await redisClient.DEL("api-users");
+  } catch (e) {
+    logger.error("failed to clear the legacy api-users token cache: %o", e);
+  }
 })();
 
 redisClient.on("connect", function () {

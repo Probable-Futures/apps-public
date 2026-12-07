@@ -14,6 +14,9 @@ export const logger = pino(loggerOpts);
 
 let httpLoggerOpts: HttpLoggerOptions = {
   level: LOG_LEVEL,
+  // GET /auth/token sends `Authorization: Basic base64(clientId:secret)`, and cookies carry
+  // sessions: keep both out of the request logs.
+  redact: ["req.headers.authorization", "req.headers.cookie"],
 };
 
 const autoLoggingOpts: AutoLoggingOptions = {

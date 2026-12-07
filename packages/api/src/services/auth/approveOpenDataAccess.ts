@@ -1,4 +1,4 @@
-import { verify } from "../../services/auth/token";
+import { fetchToken } from "../../services/auth/token";
 import createClient, { AuthClient } from "../../services/auth/client";
 import sendAccessEmail, { composeEmail } from "./sendAccessEmail";
 import { env, logger, slackUtils } from "../../utils";
@@ -80,7 +80,9 @@ const approveOpenDataAccess = async (
   const fullName = `${firstName} ${lastName}`;
 
   try {
-    const auth0ManagementToken = await verify(
+    // Fetched fresh on every approval and never cached: approvals are rare, and keeping the
+    // Auth0 Management token out of Redis means no route can ever hand it out.
+    const auth0ManagementToken = await fetchToken(
       env.AUTH_MANAGEMENT_CLIENT_ID,
       env.AUTH_MANAGEMENT_CLIENT_SECRET,
       "https://" + env.AUTH0_DOMAIN + "/api/v2/",
